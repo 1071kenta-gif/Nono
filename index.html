@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>歩行立脚期の足関節モーメントとAFOの制動</title>
+<meta name="claude:search" content="歩行の立脚期における足関節まわりの力とモーメントを可視化する教材アプリ。荷重応答期（床反力による外的底屈モーメントと前脛骨筋の遠心性収縮）と、立脚中期〜後期（外的背屈モーメントと下腿三頭筋の遠心性収縮）を切り替えられる。プラスチック短下肢装具(AFO)の制動力を変え、foot slap・膝折れ・背屈運動の消失などへの影響を確認できる。義肢装具学・バイオメカニクス向け。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fafaf7;--fg:#1f2328;--card:#fff;--line:#d0d4d9;--mut:#5b636b;--ext:#2563eb;--int:#dc2626;--afo:#d97706;--knee:#9333ea;--grf:#16a34a;--foot:#e8d8c4;--ground:#8a8f94;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171a;--fg:#e8eaed;--card:#202327;--line:#3a3f45;--mut:#9aa3ab;--ext:#60a5fa;--int:#f87171;--afo:#fbbf24;--knee:#c084fc;--grf:#4ade80;--foot:#5a4c3c;--ground:#7a8086}}
+:root[data-theme="dark"]{--bg:#15171a;--fg:#e8eaed;--card:#202327;--line:#3a3f45;--mut:#9aa3ab;--ext:#60a5fa;--int:#f87171;--afo:#fbbf24;--knee:#c084fc;--grf:#4ade80;--foot:#5a4c3c;--ground:#7a8086}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 "Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
+main{max-width:920px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 12px;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+svg{width:100%;height:auto;display:block}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.tabs button.on{background:var(--ext);color:#fff;border-color:var(--ext)}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.row label{display:flex;flex-direction:column;gap:2px;font-size:.85rem;color:var(--mut);flex:1 1 240px}
+input[type=range]{width:100%}
+button{background:var(--ext);color:#fff;border:0;border-radius:8px;padding:8px 16px;font:inherit;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.st{border:1px solid var(--line);border-radius:8px;padding:6px 10px}.st small{color:var(--mut);display:block;font-size:.75rem}.st b{font-size:1.1rem}
+.steps div{padding:6px 10px;border-left:4px solid var(--line);margin:4px 0;color:var(--mut);transition:.2s}
+.steps div.on{border-color:var(--ext);color:var(--fg);background:rgba(37,99,235,.08)}
+.warn{display:none;margin:8px 0 0;padding:8px 12px;border-radius:8px;background:rgba(220,38,38,.12);color:var(--int);font-weight:bold}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.8rem;color:var(--mut);margin-top:6px}.lg i{display:inline-block;width:18px;height:4px;vertical-align:middle;margin-right:4px}
+</style></head><body><main>
+<h1>歩行立脚期の足関節モーメントとAFOの制動</h1>
+<div class="tabs"><button id="tld" class="on">荷重応答期（踵接地→足底接地）</button><button id="tms">立脚中期〜後期（足底接地のまま下腿が前傾）</button></div>
+<p class="sub" id="desc"></p>
+<div class="card">
+<svg id="sv" viewBox="0 0 640 400" role="img" aria-label="立脚期の足部と床反力"></svg>
+<div class="lg" id="lg"></div>
+<div id="warn" class="warn"></div>
+</div>
+<div class="card"><div class="row">
+<button id="play">▶ 再生</button>
+<label><span id="pl1"></span><input id="p" type="range" min="0" max="100" value="0"></label>
+<label><span id="strl"></span> <span id="sv2">100%</span><input id="str" type="range" min="0" max="100" value="100"></label>
+<label><span id="afol"></span> <span id="afov">なし</span><input id="afo" type="range" min="0" max="100" value="0"></label>
+</div></div>
+<div class="card"><div id="cm" class="sub" style="margin:0 0 8px;color:var(--fg)"></div><div class="grid" id="stats"></div></div>
+<div class="card"><svg id="pl" viewBox="0 0 640 190" role="img" aria-label="関節角度と膝モーメントの推移"></svg><div class="lg"><span>点線：AFOなし ／ 実線：現在の設定</span></div></div>
+<div class="card steps" id="steps"></div>
+<p class="sub">前脛骨筋・下腿三頭筋とAFOの内的モーメントの合計が外的モーメントと釣り合うと通常の速度、不足すると速い底屈（荷重応答期）や背屈の増大（立脚中期〜後期）、過剰だと速い下腿前傾や背屈運動の消失になります。<br>※ 学習用の簡略化した準静的モデル（体重60kg、矢状面）です。数値は実測値ではなく、傾向の理解を目的としています。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),sv=$('sv'),H={x:190,y:340},R=800,BW=60*9.81,r0=Math.PI/180;
+const pEl=$('p'),sEl=$('str'),aEl=$('afo');
+let mode='ld',PV=0,G=H,play=false,last=0,hold=0;
+const rot=(x,y,t)=>{x-=PV;return[G.x+x*Math.cos(t)-y*Math.sin(t),G.y-(x*Math.sin(t)+y*Math.cos(t))]};
+const MD={
+ld:{dur:.12,pdur:1.2,pl:'荷重応答の進行（踵接地 → 足底接地）',strl:'前脛骨筋の筋力（100%＝単独で釣り合う）',afol:'AFOの底屈制動力',ext:'外的底屈モーメント',int:'前脛骨筋の背屈モーメント',afo:'AFOの底屈制動モーメント',mus:'前脛骨筋',jt:'足関節底屈角度',ya:[0,20],yl:'足関節底屈角度（°）',
+desc:'床反力は足関節の後方を通り、外的底屈モーメントを生む → 前脛骨筋が遠心性収縮で制動します。',
+slapW:'制動不足（foot slap）：足部が急速に落下し、膝が伸展方向に押されます',rigW:'制動が過剰：足関節の動きが制限され、下腿が前方へ素早く押し出され、膝に屈曲モーメントが生じて膝折れしやすくなります',
+slapC:'制動力が不足（foot slap）：足関節が大きく底屈して足部が急に落下し、下腿が後方へ引かれ、床反力が膝の前方へ移るため、膝は伸展方向に押されます。',rigC:'制動が過剰：底屈が制限され、下腿が前方へ素早く押し出されます（下腿前傾速度が増大）。床反力が膝の後方を通って屈曲モーメントが生じ、膝折れしやすくなります。',okC:'前脛骨筋とAFOの背屈モーメントの合計が外的底屈モーメントと釣り合い、通常の速度で制御されています。',lowC:'制動がやや不足：底屈が速くなります。',hiC:'制動がやや過剰：下腿が速めに前傾します。',
+steps:['① 踵接地：床反力（後方成分を含む）が踵を通り、足関節軸の後方を通過する','② 外的底屈モーメント = 床反力 × 足関節軸からの垂直距離（モーメントアーム）','③ 足部は底屈方向に回転しようとし、前脛骨筋は伸ばされながら張力を出す（遠心性収縮）','④ 内的背屈モーメントが底屈をブレーキし、足底がゆっくり接地する。弱いとfoot slapとなり、下腿が後方へ引かれて膝が伸展方向に押される','⑤ プラスチックAFOの底屈制動が背屈方向のモーメントを加え、前脛骨筋を補助する','⑥ 制動が強すぎて固定になると足関節が動かず、下腿が前方へ押され、床反力が膝の後方を通って屈曲モーメントが生じ、膝折れしやすくなる']},
+ms:{dur:.4,pdur:3,pl:'立脚中期 → 立脚後期の進行（足底接地を保ち下腿が前傾）',strl:'下腿三頭筋の筋力（100%＝単独で釣り合う）',afol:'AFOの背屈制動力',ext:'外的背屈モーメント',int:'下腿三頭筋の底屈モーメント',afo:'AFOの背屈制動モーメント',mus:'下腿三頭筋',jt:'足関節背屈角度',ya:[0,34],yl:'足関節背屈角度（°）',
+desc:'床反力の作用点が足関節の前方へ移り、外的背屈モーメントを生む → 下腿は足部の上を前進し、下腿三頭筋が遠心性収縮で制動します。',
+slapW:'制動不足：背屈が増大して下腿が過度に前傾し、膝折れ（crouch）方向へ向かいます',rigW:'制動が過剰：背屈運動が消失し、下腿が前傾できず、膝は後方へ押されます',
+slapC:'制動力が不足：背屈が増大して下腿が過度に前傾します。床反力が膝の後方を通って屈曲モーメントが生じ、膝折れ（crouch）しやすくなります。',rigC:'制動が過剰：足関節の背屈運動が見られず、下腿が前傾できません。膝は後方へ押され、伸展方向のモーメントが生じます。',okC:'下腿三頭筋とAFOの底屈モーメントの合計が外的背屈モーメントと釣り合い、背屈運動が適切に制御されています。',lowC:'制動がやや不足：背屈がやや増え、下腿が速めに前傾します。',hiC:'制動がやや過剰：背屈運動が少なくなり、下腿の前傾が制限されます。',
+steps:['① 立脚中期：足底が接地し、床反力の作用点が足関節の前方へ移る','② 床反力が足関節軸の前方を通り、外的背屈モーメント（床反力×モーメントアーム）が生じる','③ 下腿が足部の上を前方へ回転する（背屈運動）。下腿三頭筋は伸ばされながら張力を出す（遠心性収縮）','④ 内的底屈モーメントが背屈をブレーキし、下腿の前進を制御する。弱いと背屈が増えて下腿が過度に前傾し、膝折れしやすくなる','⑤ AFOの背屈制動（後方支柱・足継手）が底屈モーメントを加え、下腿三頭筋を補助する','⑥ 制動が強すぎると背屈運動が出ず、下腿が前傾できない。膝は後方へ押され、伸展方向のモーメントが生じる']}};
+function arc(cx,cy,r,a0,sw,cw,col,mk){const a1=cw?a0+sw:a0-sw,q=a=>[cx+r*Math.cos(a*r0),cy+r*Math.sin(a*r0)],[x0,y0]=q(a0),[x1,y1]=q(a1);return `<path d="M${x0} ${y0}A${r} ${r} 0 ${sw>180?1:0} ${cw?1:0} ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="5" marker-end="url(#${mk})"/>`}
+function wedge(c){if(Math.abs(c.ang)<.5)return'';const r=58,a0=-90-c.th/r0,a1=a0+c.ang,q=a=>[c.A[0]+r*Math.cos(a*r0),c.A[1]+r*Math.sin(a*r0)],[x0,y0]=q(a0),[x1,y1]=q(a1);return `<path d="M${c.A[0]} ${c.A[1]}L${x0} ${y0}A${r} ${r} 0 0 ${c.ang>0?1:0} ${x1} ${y1}Z" fill="var(--ext)" opacity=".4"/>`}
+function fin(o,ms){const {A,s,al,cx,F,M,a,ta,th}=o,dm=Math.max(0,M),v=[Math.sin(s),-Math.cos(s)],n=[Math.cos(s),Math.sin(s)],q=ms?-16:16,
+P1=[A[0]+120*v[0]+q*n[0],A[1]+120*v[1]+q*n[1]],P2=ms?rot(-8,30,th):rot(150,30,th),K=[A[0]+190*v[0],A[1]+190*v[1]],xk=cx-Math.tan(al)*(H.y-K[1]),Mk=F*BW*(K[0]-xk)*Math.cos(al)/R;
+return {...o,dm,Ma:a*dm,Mi:ta*dm,v,n,P1,P2,K,Mk,L:Math.hypot(P1[0]-P2[0],P1[1]-P2[1]),sr:dm>.01?o.d0:0}}
+function calcLD(p0,f){
+ const st=sEl.value/100,a=2*f,ta=Math.min(st,Math.max(0,1-a)),T=a+ta,d0=Math.max(0,1-T),e=Math.min(1,Math.max(0,T-1)),p=Math.min(1,p0*(1+3*d0+4*Math.pow(e,1.5))),pf=(6+12*d0)*p*Math.max(0,1-a/2),th=20*(1-p)*r0,s=(-pf-20*(1-p))*r0;
+ const A=rot(42,78,th),h=H.y-A[1],al=18*(1-p)*r0,cx=H.x+14+30*p,xl=cx-Math.tan(al)*h,d=(A[0]-xl)*Math.cos(al),F=.35+.7*Math.sin(p0*Math.PI/2),M=F*BW*d/R;
+ return fin({st,a,ta,T,d0,ex:e,th,s,A,cx,xl,d,F,M,al,ja:pf,ang:-pf},false)}
+function calcMS(p0,f){
+ const st=sEl.value/100,a=2*f,ta=Math.min(st,Math.max(0,1-a)),T=a+ta,d0=Math.max(0,1-T),e=Math.min(1,Math.max(0,T-1)),p=Math.min(1,p0*(1+2*d0)),
+ df=15*p*(1+1.2*d0)*Math.max(0,1-a/2),th=0,s=df*r0;
+ const A=rot(42,78,th),h=H.y-A[1],al=-10*p*r0,cx=H.x+62+100*p*(1-d0),xl=cx-Math.tan(al)*h,d=(xl-A[0])*Math.cos(al),F=1.1-.5*Math.pow(p0,3),M=F*BW*d/R;
+ return fin({st,a,ta,T,d0,ex:e,th,s,A,cx,xl,d,F,M,al,ja:df,ang:df},true)}
+const calc=(p,f)=>mode=='ms'?calcMS(p,f):calcLD(p,f);
+function draw(){
+ const m=MD[mode],p=pEl.value/100,f=aEl.value/100,c=calc(p,f),{A,th,s,F,M,Mi,Ma,Mk}=c,L0=calc(0,0).L;
+ const foot=[[-15,0],[-17,25],[0,55],[30,65],[80,45],[150,30],[205,16],[212,6],[200,0]].map(q=>rot(q[0],q[1],th).join(',')).join(' ');
+ const top=[A[0]+190*Math.sin(s),A[1]-190*Math.cos(s)],C=[c.cx,H.y],len=40+F*90,tip=[C[0]-Math.sin(c.al)*len,C[1]-Math.cos(c.al)*len];
+ const ext=[C[0]-Math.sin(c.al)*(H.y-A[1]+120)/Math.cos(c.al),A[1]-120],dm=c.dm,ms=mode=='ms';
+ const sw=x=>Math.min(250,8+x*(ms?3.5:14)),act=3+7*(Mi/Math.max(dm,.5))*Math.min(1,dm/(ms?30:8)),cw=ms?[[42,-10,false],[60,-170,true],[78,-170,true]]:[[42,-170,true],[60,-10,false],[78,-10,false]],lft=c.xl<A[0];
+ const pl=a=>a.map(q=>q.join(',')).join(' '),ap=[A[0]-19*c.n[0],A[1]-19*c.n[1]];
+ sv.innerHTML=`<defs>${[['a1','var(--ext)'],['a2','var(--int)'],['a3','var(--grf)'],['a4','var(--afo)']].map(m=>`<marker id="${m[0]}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${m[1]}"/></marker>`).join('')}</defs>
+<line x1="20" y1="${H.y}" x2="620" y2="${H.y}" stroke="var(--ground)" stroke-width="3"/>
+<line x1="${A[0]}" y1="${A[1]}" x2="${top[0]}" y2="${top[1]}" stroke="var(--foot)" stroke-width="38" stroke-linecap="round"/>
+<polygon points="${foot}" fill="var(--foot)" stroke="var(--fg)" stroke-width="1.5" stroke-linejoin="round"/>
+${f>0?`<g stroke="var(--afo)" stroke-linecap="round" fill="none"><polyline points="${pl([rot(-16,-3,th),rot(130,-3,th)])}" stroke-width="5"/><polyline points="${pl([rot(-18,5,th),rot(-14,40,th),ap])}" stroke-width="${5+9*f}"/><line x1="${ap[0]}" y1="${ap[1]}" x2="${ap[0]+150*c.v[0]}" y2="${ap[1]+150*c.v[1]}" stroke-width="5"/></g>`:''}
+<line x1="${c.P1[0]}" y1="${c.P1[1]}" x2="${c.P2[0]}" y2="${c.P2[1]}" stroke="var(--int)" stroke-width="${act}" stroke-linecap="round" opacity="${.35+.65*c.st}"/>
+<text x="${(c.P1[0]+c.P2[0])/2+(ms?-70:14)}" y="${(c.P1[1]+c.P2[1])/2-6}" fill="var(--int)" font-size="13">${m.mus}</text>
+<line x1="${C[0]}" y1="${C[1]}" x2="${ext[0]}" y2="${ext[1]}" stroke="var(--grf)" stroke-width="1.5" stroke-dasharray="5 5" opacity=".6"/>
+<line x1="${C[0]}" y1="${C[1]}" x2="${tip[0]}" y2="${tip[1]}" stroke="var(--grf)" stroke-width="6" marker-end="url(#a3)"/>
+<text x="${C[0]-100}" y="${H.y+26}" fill="var(--grf)" font-size="13">床反力 ${F.toFixed(2)} BW</text>
+<line x1="${A[0]}" y1="${A[1]}" x2="${c.xl}" y2="${A[1]}" stroke="var(--fg)" stroke-width="2" stroke-dasharray="3 3"/>
+<text x="${c.xl+(lft?-4:4)}" y="${A[1]-8}" font-size="12" fill="var(--fg)" text-anchor="${lft?'end':'start'}">モーメントアーム ${(c.d/R*100).toFixed(1)} cm</text>
+${wedge(c)}
+<circle cx="${A[0]}" cy="${A[1]}" r="7" fill="var(--bg)" stroke="var(--fg)" stroke-width="2.5"/>
+${arc(A[0],A[1],cw[0][0],cw[0][1],sw(dm),cw[0][2],'var(--ext)','a1')}
+${arc(A[0],A[1],cw[1][0],cw[1][1],sw(Mi),cw[1][2],'var(--int)','a2')}
+${f>0?arc(A[0],A[1],cw[2][0],cw[2][1],sw(Ma),cw[2][2],'var(--afo)','a4'):''}
+<circle cx="${c.K[0]}" cy="${c.K[1]}" r="9" fill="var(--bg)" stroke="var(--fg)" stroke-width="2.5"/><text x="${c.K[0]+14}" y="${c.K[1]+4}" font-size="12" fill="var(--fg)">膝</text>
+<text x="${A[0]+(ms?14:-10)}" y="${A[1]+34}" font-size="12" fill="var(--fg)" text-anchor="${ms?'start':'end'}">足関節</text>`;
+ const dl=(c.L-L0)*1.25,pk=Math.max(0,...Array.from({length:40},(_,i)=>(calc((i+1)/40,f).s-calc(i/40,f).s)*40/r0/m.dur));
+ $('stats').innerHTML=[['床反力','--grf',F.toFixed(2)+' BW'],[m.ext,'--ext',dm.toFixed(1)+' N·m'],[m.int,'--int',Mi.toFixed(1)+' N·m'],[m.afo,'--afo',Ma.toFixed(1)+' N·m'],['制動の過不足（内的合計−外的）','--fg',(c.T>=1?'＋':'−')+Math.abs((c.T-1)*dm).toFixed(1)+' N·m'],[m.mus+'の長さ変化','--int',(dl>=0?'+':'')+dl.toFixed(1)+' mm（伸張）'],[m.jt,'--fg',c.ja.toFixed(1)+'°'],['下腿前傾角','--fg',(s/r0).toFixed(1)+'°'],['最大下腿前傾角速度','--knee',pk.toFixed(0)+' °/s'],['膝の外的モーメント','--knee',(Mk>=0?'屈曲 ':'伸展 ')+Math.abs(Mk).toFixed(1)+' N·m']].map(x=>`<div class="st"><small>${x[0]}</small><b style="color:var(${x[1]})">${x[2]}</b></div>`).join('');
+ const w=$('warn'),slap=c.sr>.4&&p>.2,rig=c.ex>.3&&p>.2;w.style.display=slap||rig?'block':'none';w.textContent=rig?m.rigW:m.slapW;
+ $('afov').textContent=f==0?'なし':(f>=.9?'固定・':'')+'外的モーメント比 '+Math.round(f*200)+'%';
+ $('cm').textContent=c.sr>.4?m.slapC:c.ex>.3?m.rigC:Math.abs(c.T-1)<=.15?m.okC:c.T<1?m.lowC:m.hiC;
+ const on=[p<.15,p>=.05,p>=.2&&p<.95,p>=.3,p>=.3,p>=.4];[...$('steps').children].forEach((e,i)=>e.classList.toggle('on',on[i]));
+ $('sv2').textContent=sEl.value+'%';plot(p,f)}
+function plot(p,f){
+ const m=MD[mode],N=20,g=Array.from({length:N+1},(_,i)=>i/N),c0=g.map(x=>calc(x,0)),c1=g.map(x=>calc(x,f)),mk=[...c0,...c1].map(c=>c.Mk);
+ const defs=[[m.yl,c0.map(c=>c.ja),c1.map(c=>c.ja),m.ya[0],m.ya[1],'var(--int)'],['膝の外的屈曲モーメント（N·m、＋屈曲）',c0.map(c=>c.Mk),c1.map(c=>c.Mk),Math.min(0,...mk),Math.max(1,...mk),'var(--knee)']];
+ let o='';defs.forEach((d,k)=>{const x0=40+k*320,w=260,y0=30,hh=120,X=i=>x0+g[i]*w,Y=v=>y0+hh-(v-d[3])/(d[4]-d[3]||1)*hh,pa=a=>a.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join('');
+ o+=`<text x="${x0}" y="18" font-size="12" fill="var(--fg)">${d[0]}</text><rect x="${x0}" y="${y0}" width="${w}" height="${hh}" fill="none" stroke="var(--line)"/>`+(d[3]<0?`<line x1="${x0}" x2="${x0+w}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="3 3"/>`:'')+`<path d="${pa(d[1])}" fill="none" stroke="${d[5]}" stroke-width="2" stroke-dasharray="5 4" opacity=".6"/><path d="${pa(d[2])}" fill="none" stroke="${d[5]}" stroke-width="3"/><line x1="${x0+p*w}" x2="${x0+p*w}" y1="${y0}" y2="${y0+hh}" stroke="var(--fg)" opacity=".5"/><text x="${x0}" y="${y0+hh+16}" font-size="11" fill="var(--mut)">${mode=='ld'?'踵接地':'立脚中期'}</text><text x="${x0+w}" y="${y0+hh+16}" font-size="11" fill="var(--mut)" text-anchor="end">${mode=='ld'?'足底接地':'立脚後期'}</text><text x="${x0-4}" y="${y0+8}" font-size="10" fill="var(--mut)" text-anchor="end">${d[4].toFixed(0)}</text><text x="${x0-4}" y="${y0+hh}" font-size="10" fill="var(--mut)" text-anchor="end">${d[3].toFixed(0)}</text>`});
+ $('pl').innerHTML=o}
+function setMode(k){mode=k;const m=MD[k];PV=k=='ms'?170:0;G={x:H.x+PV,y:H.y};pEl.value=0;hold=0;
+ $('tld').classList.toggle('on',k=='ld');$('tms').classList.toggle('on',k=='ms');
+ $('desc').textContent=m.desc;$('pl1').textContent=m.pl;$('strl').textContent=m.strl;$('afol').textContent=m.afol;
+ $('lg').innerHTML=`<span><i style="background:var(--grf)"></i>床反力(GRF)</span><span><i style="background:var(--ext)"></i>${m.ext}</span><span><i style="background:var(--int)"></i>${m.int}</span><span><i style="background:var(--afo)"></i>${m.afo}</span>`;
+ $('steps').innerHTML=m.steps.map(t=>`<div>${t}</div>`).join('');draw()}
+function tick(t){if(!play)return;const dt=Math.min(.05,(t-last)/1e3);last=t;
+ if(hold>0){hold-=dt;if(hold<=0)pEl.value=0}else{const v=pEl.valueAsNumber+dt*100/MD[mode].pdur;if(v>=100){pEl.value=100;hold=1}else pEl.value=v}
+ draw();requestAnimationFrame(tick)}
+$('play').onclick=()=>{play=!play;$('play').textContent=play?'■ 停止':'▶ 再生';if(play){if(pEl.value>=100)pEl.value=0;last=performance.now();requestAnimationFrame(tick)}};
+$('tld').onclick=()=>setMode('ld');$('tms').onclick=()=>setMode('ms');
+[pEl,sEl,aEl].forEach(e=>e.oninput=draw);setMode('ld');
+</script></body></html>
